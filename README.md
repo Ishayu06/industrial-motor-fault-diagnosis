@@ -52,6 +52,7 @@ Industrial-Motor-Fault-Diagnosis/
 │
 ├── documentation/
 │   └── weekly_logs/
+│   └── system_requirements.md/
 │
 └── README.md
 ```
