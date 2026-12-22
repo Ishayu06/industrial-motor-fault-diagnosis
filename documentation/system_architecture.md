@@ -18,6 +18,7 @@ The system is divided into five major layers :
 
 ## 3. System Block Diagram
 
+
 ```mermaid
 flowchart TD
     A[12V DC Motor]
