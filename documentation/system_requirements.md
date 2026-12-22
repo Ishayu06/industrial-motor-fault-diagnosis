@@ -112,3 +112,33 @@ The system will initially implement three operating states:
 - Sensor sampling rates should account for the different response characteristics of temperature, vibration, current, and RPM.
 - Hardware protection must be considered independently of dashboard connectivity.
 - The system should be developed and validated through simulation before physical integration.  
+
+
+## 12. Simulation-First Development Strategy
+
+The project will follow a simulation-first development approach to minimise hardware expenditure and identify potential compatibility issues before physical implementation.
+
+The RS-555 12V brushed DC motor has been selected as the provisional motor model for the project.
+
+The initial simulation will represent motor operating parameters such as:
+
+- Rotational speed (RPM)
+- Current consumption
+- Operating temperature
+- Vibration magnitude
+
+Different operating conditions and fault scenarios will be introduced through software-based fault injection.
+
+The proposed sensor and motor combination will be evaluated based on:
+
+- Measurement range compatibility.
+- Electrical interface requirements.
+- STM32 peripheral compatibility.
+- Sampling rate requirements.
+- Fault detection performance.
+
+Hardware components will be purchased only after the simulation and preliminary design stages have been completed.
+
+The final physical prototype will be used to validate the simulated behaviour and evaluate the performance of the complete monitoring system.
+
+**Note:** Simulation results will not be treated as a substitute for physical electrical, thermal and mechanical validation.
