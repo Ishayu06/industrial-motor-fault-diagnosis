@@ -6,12 +6,16 @@ from simulation.motor_model import parameters as p
 from simulation.motor_model.vibration import VibrationModel
 from simulation.fault_scenarios.mechanical_faults import inject_imbalance,clear_imbalance
 from simulation.fault_scenarios.vibration_detection import VibrationDetector
+from simulation.fault_scenarios.current_overload import inject_overload
+from simulation.fault_scenarios.current_detection import CurrentDetector
 
 # Create the virtual motor
 motor = DCMotor()
 vibration = VibrationModel()
 vibration_detector = VibrationDetector(p.TIME_STEP)
+current_detector = CurrentDetector(p.TIME_STEP)
 last_printed_status = "NORMAL"
+last_printed_current_status = "NORMAL"
 
 # Motor protection system
 motor_enabled = True
@@ -20,6 +24,7 @@ reset_requested = False
 motor_ready = False
 reset_denied_printed = False
 RESET_REQUEST_TIME = 5.0
+OVERLOAD_RESET_TIME = 12.0
 start_requested = False
 START_REQUEST_TIME = 6.0
 REPAIR_TIME = 4.5
@@ -42,24 +47,38 @@ number_of_steps = int(p.SIMULATION_DURATION/p.TIME_STEP)
 
 FAULT_INJECTION_TIME = 3.0
 fault_injected = False
+OVERLOAD_INJECTION_TIME = 7.0
+overload_injected = False
+OVERLOAD_REPAIR_TIME = 11.0
+overload_repaired = False
+OVERLOAD_START_TIME = 13.0
 
 for step in range(number_of_steps):
     #Update motor condition
     if motor_enabled:
         motor.update(voltage, load_torque)
     else:
-        motor.update(0.0, load_torque)
+        motor.update(0.0, 0.0)
 
     if motor.time >= FAULT_INJECTION_TIME and not fault_injected:
         inject_imbalance(vibration)
         fault_injected = True
         print("MECHANICAL IMBALANCE INJECTED!")
 
+    # Inject excessive mechanical load
+    if motor.time >= OVERLOAD_INJECTION_TIME and not overload_injected:
+        load_torque = inject_overload()
+        overload_injected = True
+        print("\nCURRENT OVERLOAD INJECTED!")
+
     acceleration = vibration.update(
         motor.angular_velocity,
         p.TIME_STEP
     )
     vibration_rms, vibration_status = vibration_detector.update(acceleration)
+
+    # Monitor motor current
+    current_status = current_detector.update(abs(motor.current))
 
     # Simulate mechanical repair
     if (
@@ -71,28 +90,56 @@ for step in range(number_of_steps):
         repair_completed = True
         print("\nMECHANICAL IMBALANCE REPAIRED.")
 
+    # Simulate overload repair
+    if (
+        motor.time >= OVERLOAD_REPAIR_TIME
+        and fault_latched
+        and overload_injected
+        and not overload_repaired
+    ):
+        load_torque = 0.0
+        overload_repaired = True
+        print("\nEXCESSIVE MECHANICAL LOAD REMOVED.")
+
     # Operation Reset
 
-    if ( 
-        motor.time >= RESET_REQUEST_TIME
-        and fault_latched
-        and not reset_requested
-    ):
+    if (
+        (
+            motor.time >= RESET_REQUEST_TIME
+            and not overload_injected
+        )
+        or (
+            motor.time >= OVERLOAD_RESET_TIME
+            and overload_injected
+            and overload_repaired
+        )
+    ) and fault_latched and not reset_requested:
+        
         reset_requested = True
         print("\nOPERATOR REQUESTED FAULT RESET")
 
     # Manual Fault Reset
 
+    # Manual Fault Reset
+
     if fault_latched and reset_requested:
-        if motor.get_rpm() < 1.0 and vibration_rms < 1.5:
+
+        if (
+            abs(motor.get_rpm()) < 1.0
+            and abs(motor.current) < 0.1
+            and vibration_rms < 1.5
+            and (not overload_injected or overload_repaired)
+        ):
             fault_latched = False
             motor_ready = True
             reset_requested = False
+            reset_denied_printed = False
 
             print("\nFAULT RESET SUCCESSFUL.")
             print("Motor is READY. Awaiting START command.")
+
         elif not reset_denied_printed:
-            print("RESET PENDING : Motor conditions are not safe yet.")
+            print("RESET PENDING: Motor conditions are not safe yet.")
             reset_denied_printed = True
 
     # FAULT STATUS DISPLAY
@@ -105,24 +152,44 @@ for step in range(number_of_steps):
         )
         last_printed_status = vibration_status
 
+    # Display current overload status only when it changes
+    if current_status != last_printed_current_status:
+        print(
+            f"Time: {motor.time:.2f}s | "
+            f"Current: {abs(motor.current):.3f} A | "
+            f"Status: {current_status}"
+        )
+
+        last_printed_current_status = current_status
+
     # CRITICAL FAULT PROTECTION
 
     if vibration_status == "CRITICAL" and not fault_latched:
         motor_enabled = False
         fault_latched = True
 
-    # ==========================================
-    # OPERATOR START REQUEST
-    # ==========================================
+    # Current overload protection
+    if current_status == "CRITICAL" and not fault_latched:
+        motor_enabled = False
+        fault_latched = True
+        print("\nCRITICAL CURRENT OVERLOAD! MOTOR SHUTDOWN INITIATED.")
+
+    # Operator start requests
 
     if (
-        motor.time >= START_REQUEST_TIME
-        and motor_ready
+        motor_ready
         and not motor_enabled
         and not fault_latched
-        and not start_requested
+        and (
+            (motor.time >= START_REQUEST_TIME and not start_requested)
+            or
+            (motor.time >= OVERLOAD_START_TIME and start_requested)
+        )
     ):
-        start_requested = True
+        if not start_requested:
+            start_requested = True
+        else:
+            start_requested = False
 
         motor_enabled = True
         motor_ready = False
@@ -170,7 +237,7 @@ healthy_vibration = [
 
 faulty_vibration = [
     value for t, value in zip(time_data, vibration_data)
-    if t >= FAULT_INJECTION_TIME + 0.5
+    if FAULT_INJECTION_TIME + 0.1 <= t < FAULT_INJECTION_TIME + 0.6
 ]
 
 healthy_rms = np.sqrt(np.mean(np.square(healthy_vibration)))

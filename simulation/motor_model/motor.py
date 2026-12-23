@@ -38,6 +38,9 @@ class DCMotor:
 
         self.current += di_dt * dt
         self.angular_velocity += domega_dt * dt
+        # Prevent the forward-only motor model from rotating backwards
+        if self.angular_velocity < 0:
+            self.angular_velocity = 0.0
         self.temperature += dT_dt * dt
 
         # Update simulation time 

@@ -23,4 +23,4 @@ THERMAL_CAPACITANCE = 100.0 # Joules/Celsius
 
 # Simulation parameters
 TIME_STEP = 0.0001           # Seconds
-SIMULATION_DURATION = 10.0  # Seconds
+SIMULATION_DURATION = 16.0  # Seconds
