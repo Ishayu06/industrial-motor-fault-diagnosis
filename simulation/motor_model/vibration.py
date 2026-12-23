@@ -4,10 +4,10 @@ import math
 
 class VibrationModel:
 
-    def __init__(self):
+    def __init__(self,eccentric_mass = 0.001):
 
         # Rotor imbalance parameters
-        self.eccentric_mass = 0.001
+        self.eccentric_mass = eccentric_mass
         self.eccentric_radius = 0.01
 
         # Effective vibrating mass
