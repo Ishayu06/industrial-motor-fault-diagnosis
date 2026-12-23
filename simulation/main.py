@@ -49,9 +49,22 @@ print(f"Final Motor Current: {current_data[-1]:.3f} A")
 
 print(f"Maximum Motor Current: {max(current_data):.3f} A")
 
+print(f"Applied Load Torque: {load_torque:.3f} Nm")
+
 print(f"Final Motor Speed: {rpm_data[-1]:.2f} RPM")
 
 print(f"Final Motor Temperature: {temperature_data[-1]:.3f} °C")
+
+# Vibration analysis
+
+vibration_peak = max(abs(value) for value in vibration_data)
+
+vibration_rms = np.sqrt(
+    np.mean(np.square(vibration_data))
+)
+
+print(f"Peak Vibration: {vibration_peak:.4f} m/s²")
+print(f"RMS Vibration: {vibration_rms:.4f} m/s²")
 
 print("==============================================")
 
