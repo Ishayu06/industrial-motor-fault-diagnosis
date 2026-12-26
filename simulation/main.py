@@ -8,14 +8,27 @@ from simulation.fault_scenarios.mechanical_faults import inject_imbalance,clear_
 from simulation.fault_scenarios.vibration_detection import VibrationDetector
 from simulation.fault_scenarios.current_overload import inject_overload
 from simulation.fault_scenarios.current_detection import CurrentDetector
+from simulation.fault_scenarios.thermal_faults import (
+    inject_thermal_fault,
+    clear_thermal_fault
+)
+from simulation.fault_scenarios.stall_faults import (
+    inject_stall,
+    clear_stall
+)
+from simulation.fault_scenarios.thermal_detection import ThermalDetector
+from simulation.fault_scenarios.stall_detection import StallDetector
 
 # Create the virtual motor
 motor = DCMotor()
 vibration = VibrationModel()
 vibration_detector = VibrationDetector(p.TIME_STEP)
 current_detector = CurrentDetector(p.TIME_STEP)
+thermal_detector = ThermalDetector(p.TIME_STEP)
+stall_detector = StallDetector(p.TIME_STEP)
 last_printed_status = "NORMAL"
 last_printed_current_status = "NORMAL"
+last_print_thermal_status = "NORMAL"
 
 # Motor protection system
 motor_enabled = True
@@ -29,6 +42,10 @@ start_requested = False
 START_REQUEST_TIME = 6.0
 REPAIR_TIME = 4.5
 repair_completed = False
+THERMAL_REPAIR_TIME = 40.0
+THERMAL_RESET_REQUEST_TIME = 41.0
+thermal_repaired = False
+THERMAL_START_TIME = 110.0
 
 # Simulation conditions
 voltage = p.SUPPLY_VOLTAGE
@@ -52,18 +69,18 @@ overload_injected = False
 OVERLOAD_REPAIR_TIME = 11.0
 overload_repaired = False
 OVERLOAD_START_TIME = 13.0
+THERMAL_FAULT_INJECTION_TIME = 14.0
+additional_heat_power = 0.0
+thermal_fault_injected = False
+STALL_INJECTION_TIME = 140.0
+stall_injected = False
+stall_repaired = False
+STALL_REPAIR_TIME = 145.0
+STALL_RESET_REQUEST_TIME = 146.0
+STALL_START_TIME = 148.0
+
 
 for step in range(number_of_steps):
-    #Update motor condition
-    if motor_enabled:
-        motor.update(voltage, load_torque)
-    else:
-        motor.update(0.0, 0.0)
-
-    if motor.time >= FAULT_INJECTION_TIME and not fault_injected:
-        inject_imbalance(vibration)
-        fault_injected = True
-        print("MECHANICAL IMBALANCE INJECTED!")
 
     # Inject excessive mechanical load
     if motor.time >= OVERLOAD_INJECTION_TIME and not overload_injected:
@@ -71,14 +88,61 @@ for step in range(number_of_steps):
         overload_injected = True
         print("\nCURRENT OVERLOAD INJECTED!")
 
+    #Inject thermal fault
+    if(
+        motor.time >= THERMAL_FAULT_INJECTION_TIME
+        and not thermal_fault_injected
+    ):
+        additional_heat_power = inject_thermal_fault()
+        thermal_fault_injected = True
+
+        print("\nTHERMAL FAULT INJECTED!")
+        print(f"Additional heat input : {additional_heat_power} W")
+
+    #Inject Motor Stall
+
+    if (
+        motor.time >= STALL_INJECTION_TIME
+        and not stall_injected
+    ):
+        load_torque = inject_stall()
+        stall_injected = True
+
+        print("\nMOTOR STALL INJECTED")
+        print(f"Steall load torque : {load_torque} Nm")
+
+    if motor.time >= FAULT_INJECTION_TIME and not fault_injected:
+        inject_imbalance(vibration)
+        fault_injected = True
+        print("MECHANICAL IMBALANCE INJECTED!")
+       
+
+    #Update motor condition
+    if motor_enabled:
+        motor.update(voltage, load_torque, additional_heat_power)
+    else:
+        motor.update(0.0, 0.0,additional_heat_power)
+
+    #Update vibration continuosly
     acceleration = vibration.update(
         motor.angular_velocity,
         p.TIME_STEP
     )
+
+    
     vibration_rms, vibration_status = vibration_detector.update(acceleration)
 
     # Monitor motor current
     current_status = current_detector.update(abs(motor.current))
+
+    # Monitor motor temperature
+    thermal_status = thermal_detector.update(motor.temperature)
+
+    # Monitor motor stall
+    stall_status = stall_detector.update(
+        motor.get_rpm(),
+        motor.current
+    )
 
     # Simulate mechanical repair
     if (
@@ -101,6 +165,32 @@ for step in range(number_of_steps):
         overload_repaired = True
         print("\nEXCESSIVE MECHANICAL LOAD REMOVED.")
 
+    # Thermal Fault Repair
+
+    if (
+        motor.time >= THERMAL_REPAIR_TIME
+        and fault_latched
+        and thermal_fault_injected
+        and not thermal_repaired
+    ):
+        additional_heat_power = clear_thermal_fault()
+        thermal_repaired = True
+
+        print("\nTHERMAL FAULT REPAIRED.")
+        print("Additional heat source removed.")
+
+    if(
+        motor.time >= STALL_REPAIR_TIME
+        and fault_latched
+        and stall_injected
+        and not stall_repaired
+    ):
+        load_torque = clear_stall()
+        stall_repaired = True
+
+        print("\nMOTOR STALL REPAIRED.")
+        print("Mechanical obstruction removed.")
+
     # Operation Reset
 
     if (
@@ -113,12 +203,20 @@ for step in range(number_of_steps):
             and overload_injected
             and overload_repaired
         )
+        or (
+            motor.time >= THERMAL_RESET_REQUEST_TIME
+            and thermal_fault_injected
+            and thermal_repaired
+        )
+        or (
+            motor.time >= STALL_RESET_REQUEST_TIME
+            and stall_injected
+            and stall_repaired
+        )
     ) and fault_latched and not reset_requested:
         
         reset_requested = True
         print("\nOPERATOR REQUESTED FAULT RESET")
-
-    # Manual Fault Reset
 
     # Manual Fault Reset
 
@@ -129,6 +227,8 @@ for step in range(number_of_steps):
             and abs(motor.current) < 0.1
             and vibration_rms < 1.5
             and (not overload_injected or overload_repaired)
+            and (not stall_injected or stall_repaired)
+            and motor.temperature < 70.0
         ):
             fault_latched = False
             motor_ready = True
@@ -162,17 +262,45 @@ for step in range(number_of_steps):
 
         last_printed_current_status = current_status
 
+    #Display thermal status only when it changes
+
+    if thermal_status != last_print_thermal_status:
+        print(
+            f"Time : {motor.time :.2f}s |"
+            f"Temperature : {motor.temperature : .2f} °C |"
+            f"Status : {thermal_status}"
+        )
+
+        last_print_thermal_status = thermal_status
+
     # CRITICAL FAULT PROTECTION
 
     if vibration_status == "CRITICAL" and not fault_latched:
         motor_enabled = False
         fault_latched = True
 
+    # Motor Stall protection
+
+    if stall_status == "STALL" and not fault_latched:
+        motor_enabled = False
+        fault_latched = True
+
+        print("\nMOTOR STALL DETECTED !")
+        print("CRITICAL : Motor shutdown initiated.")
+
     # Current overload protection
     if current_status == "CRITICAL" and not fault_latched:
         motor_enabled = False
         fault_latched = True
         print("\nCRITICAL CURRENT OVERLOAD! MOTOR SHUTDOWN INITIATED.")
+
+    # Thermal Overload protection
+
+    if thermal_status == "CRITICAL" and not fault_latched:
+        motor_enabled = False
+        fault_latched = True
+
+        print("\nCRITICAL TEMPERATURE ! MOTOR SHUTDOWN INTIATED")
 
     # Operator start requests
 
@@ -184,6 +312,8 @@ for step in range(number_of_steps):
             (motor.time >= START_REQUEST_TIME and not start_requested)
             or
             (motor.time >= OVERLOAD_START_TIME and start_requested)
+            or
+            (motor.time >= THERMAL_START_TIME and not start_requested)
         )
     ):
         if not start_requested:

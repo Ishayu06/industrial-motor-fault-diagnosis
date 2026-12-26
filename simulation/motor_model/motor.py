@@ -13,7 +13,7 @@ class DCMotor:
         self.temperature = p.AMBIENT_TEMPERATURE
         self.time = 0
 
-    def update(self,voltage,load_torque):
+    def update(self,voltage,load_torque, additional_heat_power = 0.0):
         dt = p.TIME_STEP
 
         #Calculate rates of change
@@ -31,7 +31,8 @@ class DCMotor:
 
         dT_dt = physics.thermal_derivative(
             self.current,
-            self.temperature
+            self.temperature,
+            additional_heat_power
         )
 
         # Update motor conditions using Euler Integeration

@@ -28,10 +28,12 @@ def mechanical_derivative(current, angular_velocity, load_torque):
 
 # 3. Thermal Model 
 
-def thermal_derivative(current, temperature):
+def thermal_derivative(current, temperature, additional_heat_power = 0.0):
     heat_generated = (
         (current**2) * p.ARMATURE_RESISTANCE 
     )
+
+    heat_generated += additional_heat_power 
 
     heat_dissipated = (
         (temperature - p.AMBIENT_TEMPERATURE)/p.THERMAL_RESISTANCE
