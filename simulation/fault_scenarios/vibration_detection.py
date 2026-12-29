@@ -64,3 +64,11 @@ class VibrationDetector:
             self.status = "NORMAL"
 
         return rms, self.status
+
+    def reset(self):
+        self.acceleration_buffer.clear()
+
+        self.warning_timer = 0.0
+        self.critical_timer = 0.0
+
+        self.status = "NORMAL"

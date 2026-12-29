@@ -27,3 +27,7 @@ class StallDetector:
             self.status = "NORMAL"
 
         return self.status
+
+    def reset(self):
+        self.stall_timer = 0.0
+        self.status = "NORMAL"
