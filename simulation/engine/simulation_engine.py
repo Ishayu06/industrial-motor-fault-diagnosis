@@ -108,7 +108,9 @@ class SimulationEngine :
             and abs(self.current) < 0.1
         ) : 
             self.controller.motor_ready = True
-            print("\nMOTOR HAS SAFELY STOPPED. STATUS : READY.")
+            self.controller.emit_event(
+                "MOTOR HAS SAFELY STOPPED. STATUS : READY."
+            )
 
         # Pending reset evaluation
 
@@ -134,4 +136,30 @@ class SimulationEngine :
         self.vibration_rms = 0.0
         self.vibration_status = "NORMAL"
 
-        print("ALL DETECTORS RESET SUCCESFULLY.")
+        self.controller.emit_event("ALL DETECTORS RESET SUCCESFULLY.")
+
+    def get_telemetry(self):
+
+        return{
+            "source" : "VIRTUAL",
+            "simulation_time_s" : round(self.time,2),
+
+            "motor" : {
+                "status" : self.controller.get_status(),
+                "rpm" : round(self.rpm,2),
+                "current_a" : round(self.current,3),
+                "temperature_c" : round(self.temperature,2),
+                "vibration_rms" : round(float(self.vibration_rms),3),
+                "load_torque_nm" : round(self.controller.load_torque,3)
+            },
+
+            "protection"  :{
+                "fault_latched":self.controller.fault_latched,
+                "trip_cause" : self.controller.trip_cause
+            },
+
+            "faults" : {
+                "injected" : sorted(self.controller.active_faults),
+                "latched" : self.controller.trip_cause
+            }
+        }

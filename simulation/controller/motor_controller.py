@@ -17,6 +17,7 @@ class MotorController :
         self.motor = motor
         self.vibration = vibration
 
+        self.event_queue = None
         self.motor_enabled = False
         self.motor_ready = True
         self.fault_latched = False
@@ -31,6 +32,12 @@ class MotorController :
         self.additional_heat_power = 0.0
 
         self.fault_loads = {}
+
+    def emit_event(self, messsage):
+        if self.event_queue is not None:
+            self.event_queue.put(messsage)
+        else:
+            print(messsage)
 
 
     def start_motor(self):
@@ -79,8 +86,8 @@ class MotorController :
         self.trip_load_torque = self.load_torque
         self.trip_condition_corrected = False
 
-        print(f"\nCRITICAL FAULT DETECTED: {fault_name}")
-        print("PROTECTIVE MOTOR SHUTDOWN INITIATED.")
+        self.emit_event(f"CRITICAL FAULT DETECTED : {fault_name}")
+        self.emit_event("PROTECTIVE MOTOR SHUTDOWN INITIATED.")
 
         return True 
 
@@ -131,8 +138,8 @@ class MotorController :
         self.motor_enabled = False
         self.motor_ready = True
 
-        print("\nFAULT RESET SUCCESSFUL.")
-        print("Motor is Ready. Awaiting START command.")
+        self.emit_event("\nFAULT RESET SUCCESSFUL.")
+        self.emit_event("Motor is Ready. Awaiting START command.")
 
         return True
 
@@ -143,7 +150,7 @@ class MotorController :
         self.load_torque = load_torque
         if (
             self.fault_latched
-            and self.trip_cause == "OVERLOAD"
+            and self.trip_cause in ("OVERLOAD","STALL")
             and load_torque < self.trip_load_torque
         ):
             self.trip_condition_corrected = True
@@ -195,16 +202,16 @@ class MotorController :
 
         # Handle automatically detected overload
             if (
-                fault_name == "OVERLOAD"
+                fault_name == self.trip_cause
                 and self.fault_latched
-                and self.trip_cause == "OVERLOAD"
-            ):
+                and fault_name in ("OVERLOAD","STALL")
+            ):          
                 if not self.trip_condition_corrected:
-                    print("OVERLOAD REPAIR DENIED: Reduce the mechanical load first.")
+                    print(f"{fault_name} REPAIR DENIED: Reduce the mechanical load first.")
                     return False
 
                 self.trip_condition_corrected = False
-                print("\nDETECTED OVERLOAD CONDITION CORRECTED.")
+                print(f"\nDETECTED {fault_name} CONDITION CORRECTED.")
                 print("You may now request a motor fault reset.")
                 return True
 
