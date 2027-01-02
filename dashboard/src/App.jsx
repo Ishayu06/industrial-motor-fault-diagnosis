@@ -2,11 +2,63 @@ import { useState } from 'react'
 import './App.css'
 import MotorMonitor from './components/MotorMonitor'
 import MotorControls from './components/MotorControls'
+import FaultDiagnostics from './components/FaultDiagnostics'
+import WelcomeScreen from './components/WelcomeScreen'
+
 
 function App(){
   const [activePage, setActivePage] = useState('Dashboard')
+  const [selectedFault, setSelectedFault] = useState(null)
+  const [selectedMode, setSelectedMode] = useState(null)
+  const [isTransitioning, setIsTransitioning] = useState(false)
+
+  function inspectFault(fault) {
+  setSelectedFault(fault)
+  setActivePage('Fault Diagnostics')
+}
+
+function handleModeSelect(mode) {
+  setIsTransitioning(true)
+
+  setTimeout(() => {
+    setSelectedMode(mode)
+    setIsTransitioning(false)
+  }, 550)
+}
+if (selectedMode === null) {
+  return <WelcomeScreen onSelectMode={handleModeSelect} />
+}
+
+if (selectedMode === 'HARDWARE') {
+  return (
+    <div 
+    className={`welcome-screen ${isTransitioning ? 'welcome-exit' : ''}`}>
+      <div className="welcome-content">
+        <div className="welcome-brand">
+          <div className="welcome-brand-icon">M</div>
+          <span>MOTRIX / INDUSTRIAL SYSTEMS</span>
+        </div>
+
+        <div className="welcome-heading">
+          <span className="welcome-eyebrow">HARDWARE TEST ENVIRONMENT</span>
+          <h1>Hardware Mode <span>Under Maintenance</span></h1>
+          <p>
+            Physical motor integration and STM32 communication
+            are currently under development.
+          </p>
+          <button
+            className="mode-card"
+            onClick={() => setSelectedMode(null)}
+          >
+            ← BACK TO MODE SELECTION
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
   return(
-    <div className="dashboard">
+    <div className="dashboard dashboard-enter">
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-icon">M</div>
@@ -41,6 +93,13 @@ function App(){
           ))}
         </nav>
         
+        <button
+            className="home-button"
+            onClick={() => setSelectedMode(null)}
+          >
+            <span>⌂</span>
+            RETURN TO HOME
+          </button>
         <div className="sidebar-bottom">
           <div className="connection-dot" />
           <span>BACKEND CONNECTION</span>
@@ -49,8 +108,14 @@ function App(){
       </aside>
 
       <main className="main-content">
-        {activePage === 'Motor Monitor' && <MotorMonitor />}
-        {activePage !== 'Dashboard' && activePage !== 'Motor Monitor' && (
+        {activePage === 'Motor Monitor' && (
+            <MotorMonitor onInspectFault={inspectFault} />
+          )}
+
+        <div hidden={activePage !== 'Fault Diagnostics'}>
+          <FaultDiagnostics selectedFault={selectedFault} />
+        </div>
+        {!['Dashboard', 'Motor Monitor', 'Fault Diagnostics'].includes(activePage) && (
           <section className="page-placeholder">
             <span className="eyebrow">MOTRIX/{activePage.toUpperCase()}</span>
             <h1>{activePage}</h1>
@@ -174,12 +239,6 @@ function App(){
             </div>
 
             <MotorControls />
-
-            <div className="control-divider" />
-
-            <label className="control-label">MECHANICAL LOAD</label>
-            <div className="load-value">--- <span>Nm</span></div>
-            <input type="range" min="0" max="1" disabled />
 
             <label className="control-label fault-label">FAULT INJECTION</label>
             <button className="fault-button" disabled>

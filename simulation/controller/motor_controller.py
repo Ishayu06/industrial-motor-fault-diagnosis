@@ -200,6 +200,16 @@ class MotorController :
 
         if fault_name not in self.active_faults:
 
+        # Handle warning stage overload/stall after load reduction
+
+            if(
+                not self.fault_latched
+                and fault_name in ("OVERLOAD","STALL")
+                and self.load_torque <= 0.001
+            ):
+                print(f"\nWARNING CONDITION CORRECTED : {fault_name}")
+                return True
+
         # Handle automatically detected overload
             if (
                 fault_name == self.trip_cause

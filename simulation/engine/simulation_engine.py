@@ -29,8 +29,69 @@ class SimulationEngine :
         self.current = 0.0
         self.vibration_rms = 0.0
         self.vibration_status = "NORMAL"
+        self.thermal_status = "NORMAL"
+        self.current_status = "NORMAL"
+        self.stall_status = "NORMAL"
         self.voltage = 12.0
         self.running = False
+
+        #Detector Event history
+
+        self.event_history = []
+        self.event_counter = 0
+
+        self.previous_detector_states = {
+            "vibration" : "NORMAL",
+            "thermal" : "NORMAL",
+            "current" : "NORMAL",
+            "stall" : "NORMAL"
+        }
+
+
+    def record_detector_events(self):
+
+        detector_states = {
+            "vibration": self.vibration_status,
+            "thermal": self.thermal_status,
+            "current": self.current_status,
+            "stall": self.stall_status
+        }
+
+        for detector, current_state in detector_states.items():
+
+            previous_state = self.previous_detector_states[detector]
+
+            # Record only WARNING and CRITICAL transitions
+            if current_state != previous_state:
+
+                severity = current_state
+
+                if current_state == "STALL":
+                    severity = "CRITICAL"
+
+                if severity in ("WARNING", "CRITICAL"):
+
+                    self.event_counter += 1
+
+                    event = {
+                        "id": self.event_counter,
+                        "time_s": round(self.time, 2),
+                        "detector": detector,
+                        "severity": severity,
+                        "message": (
+                            f"{detector.upper()} {severity} detected."
+                        ),
+                        "acknowledged": False
+                    }
+
+                    self.event_history.append(event)
+
+                    # Keep the latest 100 events
+                    if len(self.event_history) > 100:
+                        self.event_history.pop(0)
+
+            self.previous_detector_states[detector] = current_state
+
 
     def step(self):
         dt = p.TIME_STEP
@@ -66,21 +127,33 @@ class SimulationEngine :
             self.vibration_detector.update(acceleration)
         )
 
+        
+
+        if self.vibration_status != getattr(self, "_previous_vibration_status", None):
+            print(
+                f"[VIBRATION] RMS: {self.vibration_rms:.3f} | "
+                f"Status: {self.vibration_status} | "
+                f"Time: {self.time:.2f}s"
+            )
+            self._previous_vibration_status = self.vibration_status
+
         self.time = self.motor.time
         self.current = self.motor.current
         self.rpm = self.motor.get_rpm()
         self.temperature = self.motor.temperature
-        thermal_status = self.thermal_detector.update(self.temperature)
+        self.thermal_status = self.thermal_detector.update(self.temperature)
 
-        current_status = self.current_detector.update(self.current)
+        self.current_status = self.current_detector.update(self.current)
 
-        stall_status = "NORMAL"
+        self.stall_status = "NORMAL"
 
         if self.motor_run_time >= 1.0:
-            stall_status = self.stall_detector.update(
+            self.stall_status = self.stall_detector.update(
                 self.rpm,
                 self.current
             )
+
+        self.record_detector_events()
 
         # Apply Fault Priority
 
@@ -88,13 +161,13 @@ class SimulationEngine :
             if self.vibration_status == "CRITICAL":
                 self.controller.trigger_fault("MECHANICAL IMBALANCE")
 
-            elif stall_status == "STALL":
+            elif self.stall_status == "STALL":
                 self.controller.trigger_fault("STALL")
 
-            elif current_status == "CRITICAL":
+            elif self.current_status == "CRITICAL":
                 self.controller.trigger_fault("OVERLOAD")
 
-            elif thermal_status == "CRITICAL":
+            elif self.thermal_status == "CRITICAL":
                 self.controller.trigger_fault("THERMAL")
 
         
@@ -158,8 +231,21 @@ class SimulationEngine :
                 "trip_cause" : self.controller.trip_cause
             },
 
+            "detectors" : {
+                "vibration" : self.vibration_status,
+                "thermal" : self.thermal_status,
+                "current" : self.current_status,
+                "stall" : (
+                    "CRITICAL"
+                    if self.stall_status == "STALL"
+                    else self.stall_status
+                )
+            },
+
             "faults" : {
                 "injected" : sorted(self.controller.active_faults),
                 "latched" : self.controller.trip_cause
-            }
+            },
+
+            "events" : self.event_history[-20:]
         }

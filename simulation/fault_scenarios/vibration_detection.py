@@ -11,7 +11,7 @@ CRITICAL_THRESHOLD = 3.0      # m/s^2
 # Timing parameters
 RMS_WINDOW = 0.2               # seconds
 WARNING_PERSISTENCE = 0.5      # seconds
-CRITICAL_PERSISTENCE = 0.5     # seconds
+CRITICAL_PERSISTENCE = 8     # seconds
 
 class VibrationDetector:
 
@@ -29,38 +29,42 @@ class VibrationDetector:
         # Fault status
         self.status = "NORMAL"
 
+    
     def update(self, acceleration):
 
-        #Add latest acceleration reading
+        # Add latest acceleration reading
         self.acceleration_buffer.append(acceleration)
 
-        # Maintain rolling window
+        # Maintain rolling RMS window
         if len(self.acceleration_buffer) > self.window_size:
             self.acceleration_buffer.pop(0)
 
         # Calculate RMS
         rms = np.sqrt(np.mean(np.square(self.acceleration_buffer)))
 
-        # Check critical vibration
+        # Critical detection
         if rms >= CRITICAL_THRESHOLD:
             self.critical_timer += self.time_step
         else:
             self.critical_timer = 0.0
 
-        # Check warning vibration
+        # Warning detection
         if rms >= WARNING_THRESHOLD:
             self.warning_timer += self.time_step
         else:
             self.warning_timer = 0.0
 
-        # Determine fault status
+        # Determine detector state
         if self.critical_timer >= CRITICAL_PERSISTENCE:
             self.status = "CRITICAL"
 
-        elif self.warning_timer >= WARNING_PERSISTENCE:
+        elif (
+            self.warning_timer >= WARNING_PERSISTENCE
+            and self.status != "CRITICAL"
+        ):
             self.status = "WARNING"
 
-        else:
+        elif rms < WARNING_THRESHOLD:
             self.status = "NORMAL"
 
         return rms, self.status

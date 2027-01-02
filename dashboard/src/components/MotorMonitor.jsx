@@ -1,10 +1,13 @@
 import MotorControls from './MotorControls'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 
-function MotorMonitor() {
+function MotorMonitor( {onInspectFault}) {
   const [telemetry, setTelemetry] = useState(null)
   const [connection, setConnection] = useState('CONNECTING')
-
+  const lastEventId = useRef(0)
+  const hasInitializedEvents = useRef(false)
+  const [activeAlert, setActiveAlert] = useState(null)
+  
   useEffect(() => {
     const ws = new WebSocket('ws://127.0.0.1:8000/ws/telemetry')
 
@@ -12,14 +15,87 @@ function MotorMonitor() {
       setConnection('CONNECTED')
     }
 
+
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
         setTelemetry(data)
+
+        console.log('TELEMETRY EVENTS:', data.events)
+        console.log('ACTIVE FAULT:', data.protection)
+
+        const events = data.events || []
+        const latestEvent = events[events.length - 1]
+
+        // Initialize event tracking on first message
+        if (!hasInitializedEvents.current) {
+          hasInitializedEvents.current = true
+          lastEventId.current = latestEvent?.id || 0
+
+          // Show existing critical fault if one is latched
+          if (data.protection?.fault_latched) {
+            const criticalEvent = [...events]
+              .reverse()
+              .find(item => item.severity === 'CRITICAL')
+
+            if (criticalEvent) {
+              setActiveAlert({
+                ...criticalEvent,
+                receivedAt: Date.now()
+              })
+            }
+          }
+
+          return
+        }
+
+        // Clear critical alert after successful reset
+        if (!data.protection?.fault_latched) {
+          setActiveAlert(previous =>
+            previous?.severity === 'CRITICAL' ? null : previous
+          )
+        }
+
+        // Process only newly received events
+        const newEvents = events.filter(
+          item => item.id > lastEventId.current
+        )
+
+        if (newEvents.length > 0) {
+          lastEventId.current = Math.max(
+            ...newEvents.map(item => item.id)
+          )
+
+          newEvents.forEach(newEvent => {
+            if (
+              newEvent.severity === 'WARNING' ||
+              (
+                newEvent.severity === 'CRITICAL' &&
+                data.protection?.fault_latched
+              )
+            ) {
+              setActiveAlert(previous => {
+
+                if(previous?.severity==='WARNING'){
+                  return previous
+                }
+
+                return {
+                  ... newEvent,
+                  receivedAt : Date.now()
+                }
+               
+              })
+            }
+          })
+        }
+
       } catch (error) {
         console.error('Invalid telemetry data:', error)
       }
     }
+
+
 
     ws.onerror = () => {
       setConnection('ERROR')
@@ -34,8 +110,71 @@ function MotorMonitor() {
     }
   }, [])
 
+ 
+const continueAnalysis = () => {
+  if (!activeAlert) return
+
+  
+  // If a critical fault has developed, show it after
+  // the operator acknowledges the warning.
+  if (telemetry?.protection?.fault_latched) {
+    const criticalEvent = [...(telemetry.events || [])]
+      .reverse()
+      .find(item => item.severity === 'CRITICAL')
+
+    if (criticalEvent) {
+      setActiveAlert({
+        ...criticalEvent,
+        receivedAt: Date.now()
+      })
+      return
+    }
+  }
+
+  setActiveAlert(null)
+}
+
+
+
   const motor = telemetry?.motor
   const protection = telemetry?.protection
+  const repairFault = {
+  'MECHANICAL IMBALANCE': 'MECHANICAL',
+  'OVERLOAD': 'OVERLOAD',
+  'STALL': 'STALL',
+  'THERMAL': 'THERMAL'
+  }[protection?.trip_cause]
+  const warningRepairFault = {
+  'vibration': 'MECHANICAL',
+  'current': 'OVERLOAD',
+  'thermal': 'THERMAL',
+  'stall': 'STALL'
+}[activeAlert?.detector]
+
+const inspectCurrentFault = () => {
+  if (!activeAlert) return
+
+  const faultName = {
+    'MECHANICAL IMBALANCE': 'MECHANICAL',
+    'OVERLOAD': 'OVERLOAD',
+    'STALL': 'STALL',
+    'THERMAL': 'THERMAL',
+    'vibration': 'MECHANICAL',
+    'current': 'OVERLOAD',
+    'stall': 'STALL',
+    'thermal': 'THERMAL'
+  }
+
+  onInspectFault({
+    ...activeAlert,
+    fault_name:
+      faultName[protection?.trip_cause] ||
+      faultName[activeAlert.detector] ||
+      'UNKNOWN',
+    trip_cause: protection?.trip_cause || null,
+    fault_latched: Boolean(protection?.fault_latched)
+  })
+}
 
   const format = (value, digits = 2) =>
     value !== undefined && value !== null
@@ -44,7 +183,7 @@ function MotorMonitor() {
 
   return (
     <div className="motor-monitor-page">
-
+      
       <header className="topbar">
         <div>
           <div className="eyebrow">MOTRIX / MOTOR MONITORING</div>
@@ -63,6 +202,49 @@ function MotorMonitor() {
         </div>
       </header>
 
+      {activeAlert && (
+        <section
+          className={`motor-alert ${
+            activeAlert.severity === 'CRITICAL'
+              ? 'critical-alert'
+              : 'warning-alert'
+          }`}
+        >
+          <div className="alert-content">
+            <div className="alert-heading">
+              {activeAlert.severity === 'CRITICAL'
+                ? 'CRITICAL FAULT DETECTED'
+                : 'WARNING: ABNORMAL CONDITION'}
+            </div>
+
+            <h2>{activeAlert.message}</h2>
+
+            <p>
+              Detector: {activeAlert.detector?.toUpperCase() || 'UNKNOWN'}
+              {' | '}
+              Simulation time: {activeAlert.time_s}s
+            </p>
+          </div>
+
+          <div className="alert-actions">
+            {activeAlert.severity === 'WARNING' && (
+              <button
+                onClick={continueAnalysis}
+              >
+                CONTINUE ANALYSIS
+              </button>
+            )}
+
+            <button onClick={inspectCurrentFault}>
+              INSPECT FAULT →
+            </button>
+          </div>
+          
+        </section>
+        
+      )}
+
+              
       <section className="metrics-grid">
 
         <div className="metric-card">
@@ -161,7 +343,7 @@ function MotorMonitor() {
             </div>
         </div>
 
-        <MotorControls />
+        <MotorControls telemetry = {telemetry} />
         </div>
 
 

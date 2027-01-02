@@ -783,3 +783,898 @@ footer {
   opacity: 0.4;
   cursor: wait;
 }
+
+/* Fault selection dropdown */
+
+.motor-controls select {
+  width: 100%;
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+
+  background: var(--panel-light);
+  color: var(--text);
+
+  border: 1px solid rgba(0, 217, 255, 0.25);
+  border-radius: 8px;
+
+  font-family: var(--mono);
+  font-size: 11px;
+
+  outline: none;
+  cursor: pointer;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.motor-controls select:hover,
+.motor-controls select:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 217, 255, 0.12);
+}
+
+.motor-controls select option {
+  background: #152238;
+  color: #E8F1FF;
+}
+
+.motor-alert {
+  padding: 22px;
+  margin-bottom: 24px;
+  border-radius: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  animation: alertAppear 0.4s ease-out;
+}
+
+.warning-alert {
+  background: rgba(255, 181, 71, 0.10);
+  border: 1px solid #FFB547;
+  box-shadow: 0 0 18px rgba(255, 181, 71, 0.12);
+  animation: warningPulse 2s infinite;
+}
+
+.critical-alert {
+  background: rgba(255, 69, 103, 0.12);
+  border: 1px solid #FF4567;
+  box-shadow: 0 0 22px rgba(255, 69, 103, 0.2);
+}
+
+.warning-alert .alert-heading {
+  color: #FFB547;
+}
+
+.critical-alert .alert-heading {
+  color: #FF4567;
+}
+
+.alert-heading {
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.alert-content h2 {
+  margin: 0 0 8px;
+}
+
+.alert-content p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.alert-actions button {
+  padding: 10px 15px;
+  border: 1px solid var(--cyan);
+  border-radius: 7px;
+  background: rgba(0, 217, 255, 0.08);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.alert-actions button:hover {
+  background: rgba(0, 217, 255, 0.2);
+}
+
+@keyframes alertAppear {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes warningPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(255, 181, 71, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(255, 181, 71, 0.3);
+  }
+}
+
+/* MOTRIX Diagnostic Odometer Grid */
+
+.diagnostic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .diagnostic-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reading-card {
+  background: linear-gradient(145deg, #101e32, #081321);
+  border: 1px solid rgba(0, 220, 255, 0.2);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+  transition: all 0.25s ease;
+}
+
+.reading-card:hover {
+  border-color: #39eaff;
+  box-shadow: 0 0 18px rgba(0, 220, 255, 0.12);
+}
+
+.reading-label {
+  display: block;
+  color: #8299ad;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin-bottom: 14px;
+}
+
+.odometer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  margin-top: 16px;
+  padding: 14px 12px;
+
+  background: #050d18;
+  border: 1px solid rgba(0, 220, 255, 0.18);
+  border-radius: 8px;
+
+  box-shadow:
+    inset 0 0 15px rgba(0, 200, 255, 0.05),
+    0 0 10px rgba(0, 200, 255, 0.04);
+}
+
+.odometer strong {
+  font-family: 'Courier New', monospace;
+  font-size: clamp(23px, 2.2vw, 34px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #63eaff;
+
+  text-shadow: 0 0 10px rgba(0, 220, 255, 0.35);
+
+  font-variant-numeric: tabular-nums;
+  transition: all 0.2s ease;
+}
+
+.odometer small {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #7894ad;
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  .diagnostic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .diagnostic-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gauge-card {
+  background: linear-gradient(145deg, #101e32, #081321);
+  border: 1px solid rgba(0, 220, 255, 0.18);
+  border-radius: 14px;
+  padding: 18px;
+  min-width: 0;
+  text-align: center;
+}
+
+.gauge-title {
+  display: block;
+  color: #8da9c2;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.circular-gauge {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 8px auto 0;
+  overflow: visible;
+}
+
+.gauge-track {
+  fill: none;
+  stroke: #20334a;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.gauge-active-track {
+  fill: none;
+  stroke: #00dfff;
+  stroke-width: 9;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(0, 220, 255, 0.65));
+  transform: rotate(0deg);
+}
+
+.gauge-major-tick {
+  stroke: #8ba9c1;
+  stroke-width: 2;
+}
+
+.gauge-minor-tick {
+  stroke: #40566c;
+  stroke-width: 1;
+}
+
+.gauge-needle {
+  stroke: #ffffff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px #00dfff);
+}
+
+.gauge-hub {
+  fill: #00dfff;
+  stroke: #d8faff;
+  stroke-width: 2;
+}
+
+.gauge-value {
+  fill: #e9faff;
+  font-family: 'Courier New', monospace;
+  font-size: 27px;
+  font-weight: bold;
+  text-anchor: middle;
+}
+
+.gauge-unit {
+  fill: #00dfff;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-anchor: middle;
+}
+
+.gauge-limit {
+  fill: #66839d;
+  font-size: 10px;
+}
+
+.telemetry-panel .panel-header {
+  margin-bottom: 28px;
+}
+
+.fault-tracking-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fault-state-card {
+  padding: 18px;
+  background: linear-gradient(145deg, #101e32, #081321);
+  border: 1px solid rgba(0, 220, 255, 0.18);
+  border-radius: 10px;
+  transition: border-color 0.25s ease;
+}
+
+.fault-state-card:hover {
+  border-color: rgba(0, 220, 255, 0.5);
+}
+
+.fault-state-name {
+  display: block;
+  color: #b8d7e9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  margin-bottom: 18px;
+}
+
+.fault-state-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.fault-state-row span {
+  color: #718ba3;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.fault-state-row strong {
+  font-size: 11px;
+  letter-spacing: 0.8px;
+}
+
+@media (max-width: 600px) {
+  .fault-tracking-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================
+   MOTRIX — FAULT DIAGNOSTICS REFINEMENT
+   Existing Navy / Cyan Design System
+========================================= */
+
+/* Page spacing */
+
+.fault-diagnostics-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.fault-diagnostics-page > .topbar {
+  margin-bottom: 8px;
+}
+
+.fault-diagnostics-page > .panel {
+  margin: 0;
+  padding: 24px;
+  background: linear-gradient(
+    145deg,
+    rgba(20, 34, 55, 0.96),
+    rgba(13, 23, 39, 0.98)
+  );
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* ACTIVE FAULT STATUS */
+
+.fault-diagnostics-page > .panel:first-of-type .motor-info {
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.fault-diagnostics-page > .panel:first-of-type .motor-info > div {
+  padding: 17px 18px;
+  background: rgba(5, 13, 24, 0.48);
+  border: 1px solid rgba(0, 217, 255, 0.09);
+  border-radius: 8px;
+  transition: border-color 0.2s ease;
+}
+
+.fault-diagnostics-page > .panel:first-of-type .motor-info > div:hover {
+  border-color: rgba(0, 217, 255, 0.3);
+}
+
+.fault-diagnostics-page .motor-info span {
+  font-size: 9px;
+  letter-spacing: 1.3px;
+  color: #8296ae;
+}
+
+.fault-diagnostics-page .motor-info strong {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+/* SELECTED FAULT */
+
+.fault-diagnostics-page .selected-fault-panel {
+  border-color: rgba(0, 217, 255, 0.16);
+}
+
+.fault-diagnostics-page .diagnostic-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.fault-diagnostics-page .diagnostic-overview > div {
+  min-width: 0;
+  padding: 17px;
+  background: rgba(5, 13, 24, 0.52);
+  border: 1px solid rgba(0, 217, 255, 0.11);
+  border-radius: 8px;
+}
+
+.fault-diagnostics-page .diagnostic-overview span {
+  display: block;
+  margin-bottom: 12px;
+  color: #8296ae;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.fault-diagnostics-page .diagnostic-overview strong {
+  display: block;
+  color: #e5f2ff;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.fault-diagnostics-page .diagnostic-overview .green-text {
+  color: var(--green);
+}
+
+.fault-diagnostics-page .diagnostic-overview .red-text {
+  color: var(--red);
+}
+
+.fault-diagnostics-page .diagnostic-event {
+  margin-top: 16px;
+  padding: 15px 18px;
+  background: rgba(0, 217, 255, 0.035);
+  border-left: 2px solid var(--cyan);
+  border-radius: 0 7px 7px 0;
+}
+
+.fault-diagnostics-page .diagnostic-event p {
+  margin: 5px 0;
+  color: #a9bbd0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* FAULT SEVERITY INDICATOR */
+
+.fault-diagnostics-page .selected-fault-panel .live-tag,
+.fault-diagnostics-page .selected-fault-panel .alert-count {
+  padding: 7px 12px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.fault-diagnostics-page .selected-fault-panel .live-tag {
+  color: #ffb547;
+  background: rgba(255, 181, 71, 0.09);
+  border: 1px solid rgba(255, 181, 71, 0.24);
+}
+
+/* FAULT RECOVERY */
+
+.fault-diagnostics-page .recovery-panel {
+  border-color: rgba(0, 217, 255, 0.2);
+  background: linear-gradient(
+    145deg,
+    rgba(20, 34, 55, 0.98),
+    rgba(10, 21, 36, 0.98)
+  );
+}
+
+.fault-diagnostics-page .recovery-panel .panel-header {
+  margin-bottom: 18px;
+}
+
+.fault-diagnostics-page .recovery-panel .green-text,
+.fault-diagnostics-page .recovery-panel .red-text,
+.fault-diagnostics-page .recovery-panel .warning-text {
+  padding: 7px 11px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.fault-diagnostics-page .recovery-controls {
+  padding: 18px;
+  background: rgba(255, 181, 71, 0.045);
+  border: 1px solid rgba(255, 181, 71, 0.16);
+  border-radius: 8px;
+}
+
+.fault-diagnostics-page .recovery-controls p {
+  margin: 0 0 16px;
+  color: #a9bbd0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.fault-diagnostics-page .recovery-controls button {
+  min-width: 180px;
+  padding: 12px 20px;
+  color: #ffca75;
+  background: rgba(255, 181, 71, 0.1);
+  border: 1px solid rgba(255, 181, 71, 0.4);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.fault-diagnostics-page .recovery-controls button:hover:not(:disabled) {
+  background: rgba(255, 181, 71, 0.18);
+  border-color: #ffb547;
+  box-shadow: 0 0 16px rgba(255, 181, 71, 0.12);
+  transform: translateY(-1px);
+}
+
+.fault-diagnostics-page .recovery-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fault-diagnostics-page .recovery-message {
+  margin-top: 14px;
+  padding: 13px 16px;
+  color: #75eac4;
+  background: rgba(0, 230, 160, 0.055);
+  border: 1px solid rgba(0, 230, 160, 0.16);
+  border-radius: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+  .fault-diagnostics-page .diagnostic-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .fault-diagnostics-page > .panel {
+    padding: 17px;
+  }
+
+  .fault-diagnostics-page .diagnostic-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .fault-diagnostics-page > .panel:first-of-type .motor-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   FAULT MATRIX
+========================================= */
+
+.fault-diagnostics-page .fault-tracking-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.fault-diagnostics-page .fault-state-card {
+  padding: 19px;
+  background: rgba(5, 13, 24, 0.5);
+  border: 1px solid rgba(0, 217, 255, 0.12);
+  border-radius: 9px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.fault-diagnostics-page .fault-state-card:hover {
+  border-color: rgba(0, 217, 255, 0.35);
+  background: rgba(10, 28, 44, 0.7);
+}
+
+.fault-diagnostics-page .fault-state-name {
+  display: block;
+  margin-bottom: 20px;
+  color: #c5d9ed;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.fault-diagnostics-page .fault-state-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(120, 160, 200, 0.09);
+}
+
+.fault-diagnostics-page .fault-state-row span {
+  color: #8296ae;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+}
+
+.fault-diagnostics-page .fault-state-row strong {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+/* =========================================
+   LIVE TELEMETRY
+========================================= */
+
+.fault-diagnostics-page .diagnostic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.fault-diagnostics-page .reading-card {
+  min-width: 0;
+  padding: 20px;
+  background: rgba(5, 13, 24, 0.5);
+  border: 1px solid rgba(0, 217, 255, 0.12);
+  border-radius: 9px;
+  transition: border-color 0.2s ease;
+}
+
+.fault-diagnostics-page .reading-card:hover {
+  border-color: rgba(0, 217, 255, 0.3);
+}
+
+.fault-diagnostics-page .reading-label {
+  display: block;
+  color: #8296ae;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.fault-diagnostics-page .odometer {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.fault-diagnostics-page .odometer strong {
+  color: #e5f2ff;
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.fault-diagnostics-page .odometer small {
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+/* =========================================
+   FAULT EVENT LOG
+========================================= */
+
+.fault-diagnostics-page > .panel:last-child > .motor-info {
+  display: grid;
+  grid-template-columns: 1.8fr 0.7fr 0.6fr;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 17px;
+  background: rgba(5, 13, 24, 0.48);
+  border: 1px solid rgba(0, 217, 255, 0.1);
+  border-radius: 8px;
+}
+
+.fault-diagnostics-page > .panel:last-child > .motor-info > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.fault-diagnostics-page > .panel:last-child > .motor-info strong {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 11px;
+}
+
+.fault-diagnostics-page > .panel:last-child > .motor-info span {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* =========================================
+   RESPONSIVE ADJUSTMENTS
+========================================= */
+
+@media (max-width: 1100px) {
+  .fault-diagnostics-page .diagnostic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .fault-diagnostics-page .fault-tracking-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fault-diagnostics-page .diagnostic-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fault-diagnostics-page > .panel:last-child > .motor-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* RETURN TO HOME BUTTON */
+
+.home-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 22px;
+
+  background: rgba(0, 212, 255, 0.04);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  border-radius: 8px;
+
+  color: #8daab9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.home-button span {
+  font-size: 19px;
+  color: #00d4ff;
+}
+
+.home-button:hover {
+  background: rgba(0, 212, 255, 0.10);
+  border-color: #00d4ff;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(0, 212, 255, 0.12);
+}
+
+/* MOTRIX SYSTEM ACTIVATION */
+
+.dashboard-enter {
+  animation: dashboardBoot 1200ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.dashboard-enter .sidebar {
+  animation: panelBoot 700ms 100ms both;
+}
+
+.dashboard-enter .main-content {
+  animation: panelBoot 800ms 180ms both;
+}
+
+.dashboard-enter .topbar {
+  animation: panelBoot 650ms 300ms both;
+}
+
+.dashboard-enter .metric-card {
+  animation: panelBoot 600ms 400ms both;
+}
+
+.dashboard-enter .panel {
+  animation: panelBoot 750ms 520ms both;
+}
+
+@keyframes dashboardBoot {
+  0% {
+    opacity: 0;
+    transform: scale(1.035);
+    filter: brightness(0.3) blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) blur(0);
+  }
+}
+
+@keyframes panelBoot {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* MOTRIX - OPTIMISED DASHBOARD ENTRY */
+
+.dashboard-enter .sidebar,
+.dashboard-enter .main-content,
+.dashboard-enter .topbar,
+.dashboard-enter .metric-card,
+.dashboard-enter .panel {
+  animation: none;
+}
+
+.dashboard-enter {
+  animation: smoothDashboard 750ms ease-out both;
+}
+
+.dashboard-enter .topbar,
+.dashboard-enter .metric-card,
+.dashboard-enter .panel {
+  animation: smoothContent 650ms ease-out both;
+}
+
+.dashboard-enter .metric-card:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.dashboard-enter .metric-card:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.dashboard-enter .metric-card:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+@keyframes smoothDashboard {
+  from {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes smoothContent {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

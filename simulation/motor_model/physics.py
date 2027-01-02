@@ -35,8 +35,9 @@ def thermal_derivative(current, temperature, additional_heat_power = 0.0):
 
     heat_generated += additional_heat_power 
 
+    COOLING_MULTIPLIER = 5.0
     heat_dissipated = (
-        (temperature - p.AMBIENT_TEMPERATURE)/p.THERMAL_RESISTANCE
+        COOLING_MULTIPLIER* (temperature - p.AMBIENT_TEMPERATURE)/p.THERMAL_RESISTANCE
     )
 
     temperature_rate = (heat_generated - heat_dissipated)/p.THERMAL_CAPACITANCE
